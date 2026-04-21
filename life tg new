@@ -1,0 +1,1069 @@
+-- ================================================
+-- FE SCRIPT | Delta Compatible
+-- Prefix: ; (changeable with ;prefix)
+-- Admin command: -admin 47662078
+-- ================================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local lp = Players.LocalPlayer
+local char = lp.Character or lp.CharacterAdded:Wait()
+local hrp = char:WaitForChild("HumanoidRootPart")
+local hum = char:WaitForChild("Humanoid")
+local cam = workspace.CurrentCamera
+
+local cfg = {
+    prefix = ";",
+    flySpeed = 60,
+    defaultSpeed = 16,
+}
+
+-- ================================================
+-- ADMIN VARIABLES (needed early)
+-- ================================================
+local ADMIN_CODE = "47662078"
+local isAdmin = false
+local blacklist = {}
+local scriptLocked = false
+
+-- ================================================
+-- GUI SETUP
+-- ================================================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "FESCRIPTGUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = gethui and gethui() or lp.PlayerGui
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.new(0, 320, 0, 420)
+Main.Position = UDim2.new(0.5, -160, 0.5, -210)
+Main.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Draggable = true
+Main.Parent = ScreenGui
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0, 8)
+
+local TitleBar = Instance.new("Frame")
+TitleBar.Size = UDim2.new(1, 0, 0, 36)
+TitleBar.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+TitleBar.BorderSizePixel = 0
+TitleBar.Parent = Main
+Instance.new("UICorner", TitleBar).CornerRadius = UDim.new(0, 8)
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(1, -80, 1, 0)
+TitleLabel.Position = UDim2.new(0, 12, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "FE Script"
+TitleLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+TitleLabel.TextSize = 14
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Parent = TitleBar
+
+local MinBtn = Instance.new("TextButton")
+MinBtn.Size = UDim2.new(0, 28, 0, 22)
+MinBtn.Position = UDim2.new(1, -62, 0.5, -11)
+MinBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+MinBtn.Text = "-"
+MinBtn.TextColor3 = Color3.new(1,1,1)
+MinBtn.TextSize = 16
+MinBtn.Font = Enum.Font.GothamBold
+MinBtn.BorderSizePixel = 0
+MinBtn.Parent = TitleBar
+Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(0, 4)
+
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 28, 0, 22)
+CloseBtn.Position = UDim2.new(1, -32, 0.5, -11)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.new(1,1,1)
+CloseBtn.TextSize = 13
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.BorderSizePixel = 0
+CloseBtn.Parent = TitleBar
+Instance.new("UICorner", CloseBtn).CornerRadius = UDim.new(0, 4)
+
+local Content = Instance.new("ScrollingFrame")
+Content.Size = UDim2.new(1, 0, 1, -80)
+Content.Position = UDim2.new(0, 0, 0, 36)
+Content.BackgroundTransparency = 1
+Content.ScrollBarThickness = 3
+Content.CanvasSize = UDim2.new(0, 0, 0, 0)
+Content.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Content.Parent = Main
+
+local UIList = Instance.new("UIListLayout")
+UIList.Padding = UDim.new(0, 4)
+UIList.Parent = Content
+Instance.new("UIPadding", Content).PaddingLeft = UDim.new(0, 8)
+
+local CmdInput = Instance.new("TextBox")
+CmdInput.Size = UDim2.new(1, -16, 0, 34)
+CmdInput.Position = UDim2.new(0, 8, 1, -42)
+CmdInput.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+CmdInput.TextColor3 = Color3.new(1,1,1)
+CmdInput.PlaceholderText = "Type a command... (e.g. ;fly)"
+CmdInput.PlaceholderColor3 = Color3.fromRGB(120,120,140)
+CmdInput.TextSize = 13
+CmdInput.Font = Enum.Font.Gotham
+CmdInput.BorderSizePixel = 0
+CmdInput.ClearTextOnFocus = false
+CmdInput.Parent = Main
+Instance.new("UICorner", CmdInput).CornerRadius = UDim.new(0, 6)
+
+local minimized = false
+MinBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    Content.Visible = not minimized
+    CmdInput.Visible = not minimized
+    Main.Size = minimized and UDim2.new(0, 320, 0, 40) or UDim2.new(0, 320, 0, 420)
+end)
+CloseBtn.MouseButton1Click:Connect(function() ScreenGui:Destroy() end)
+
+local function notify(msg)
+    local notif = Instance.new("ScreenGui")
+    notif.ResetOnSpawn = false
+    notif.Parent = gethui and gethui() or lp.PlayerGui
+    local f = Instance.new("Frame")
+    f.Size = UDim2.new(0, 260, 0, 40)
+    f.Position = UDim2.new(1, -270, 1, -60)
+    f.BackgroundColor3 = Color3.fromRGB(35, 35, 50)
+    f.BorderSizePixel = 0
+    f.Parent = notif
+    Instance.new("UICorner", f).CornerRadius = UDim.new(0, 6)
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -12, 1, 0)
+    lbl.Position = UDim2.new(0, 8, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = msg
+    lbl.TextColor3 = Color3.new(1,1,1)
+    lbl.TextSize = 13
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = f
+    task.delay(3, function() notif:Destroy() end)
+end
+
+-- ================================================
+-- STATE
+-- ================================================
+local state = {
+    flying = false, floating = false, noclip = false,
+    antifling = false, antilag = false, antivoid = false,
+    esp = false, tracers = false, rainbowname = false,
+    flashname = false, allname = false, shiny = false,
+    trails = false, glow = false, invisible = false,
+    fakelag = false, vfly = false,
+}
+
+-- ================================================
+-- FLY
+-- ================================================
+local flyConn
+local function startFly()
+    if state.flying then return end
+    state.flying = true
+    local bg = Instance.new("BodyGyro")
+    bg.MaxTorque = Vector3.new(9e9,9e9,9e9)
+    bg.P = 9e4
+    bg.Parent = hrp
+    local bv = Instance.new("BodyVelocity")
+    bv.MaxForce = Vector3.new(9e9,9e9,9e9)
+    bv.Velocity = Vector3.zero
+    bv.Parent = hrp
+    hum.PlatformStand = true
+    flyConn = RunService.Heartbeat:Connect(function()
+        if not state.flying then bg:Destroy() bv:Destroy() flyConn:Disconnect() hum.PlatformStand = false return end
+        local dir = Vector3.zero
+        if UserInputService:IsKeyDown(Enum.KeyCode.W) then dir = dir + cam.CFrame.LookVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.S) then dir = dir - cam.CFrame.LookVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.A) then dir = dir - cam.CFrame.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.D) then dir = dir + cam.CFrame.RightVector end
+        if UserInputService:IsKeyDown(Enum.KeyCode.Space) then dir = dir + Vector3.new(0,1,0) end
+        if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then dir = dir - Vector3.new(0,1,0) end
+        bv.Velocity = dir.Magnitude > 0 and dir.Unit * cfg.flySpeed or Vector3.zero
+        bg.CFrame = cam.CFrame
+    end)
+    notify("Fly ON")
+end
+
+local function stopFly()
+    state.flying = false
+    notify("Fly OFF")
+end
+
+-- ================================================
+-- FLOAT
+-- ================================================
+local function toggleFloat()
+    state.floating = not state.floating
+    if state.floating then
+        local bv = Instance.new("BodyVelocity")
+        bv.Name = "FloatBV"
+        bv.Velocity = Vector3.zero
+        bv.MaxForce = Vector3.new(0,9e9,0)
+        bv.Parent = hrp
+        notify("Float ON")
+    else
+        local bv = hrp:FindFirstChild("FloatBV")
+        if bv then bv:Destroy() end
+        notify("Float OFF")
+    end
+end
+
+-- ================================================
+-- NOCLIP
+-- ================================================
+local noclipConn
+local function toggleNoclip()
+    state.noclip = not state.noclip
+    if state.noclip then
+        noclipConn = RunService.Stepped:Connect(function()
+            if not state.noclip then noclipConn:Disconnect() return end
+            for _, p in ipairs(char:GetDescendants()) do
+                if p:IsA("BasePart") then p.CanCollide = false end
+            end
+        end)
+        notify("Noclip ON")
+    else
+        notify("Noclip OFF")
+    end
+end
+
+-- ================================================
+-- SPEED
+-- ================================================
+local function setSpeed(n)
+    hum.WalkSpeed = tonumber(n) or cfg.defaultSpeed
+    notify("Speed set to " .. n)
+end
+
+-- ================================================
+-- SIZE
+-- ================================================
+local function setSize(n)
+    n = math.clamp(tonumber(n) or 1, 1, 10)
+    for _, p in ipairs(char:GetDescendants()) do
+        if p:IsA("BasePart") then
+            p.Size = p.Size * n
+        end
+    end
+    notify("Size set to " .. n)
+end
+
+-- ================================================
+-- TELEPORT
+-- ================================================
+local function tpToPlayer(name)
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Name:lower():find(name:lower()) and p ~= lp then
+            local tc = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+            if tc then hrp.CFrame = tc.CFrame + Vector3.new(3,0,0) notify("TP to " .. p.Name) end
+            return
+        end
+    end
+    notify("Player not found")
+end
+
+local function tpWalk(n)
+    n = tonumber(n) or 5
+    hrp.CFrame = hrp.CFrame + hrp.CFrame.LookVector * n
+    notify("TPWalk " .. n)
+end
+
+-- ================================================
+-- FLING
+-- ================================================
+local function flingPlayer(name)
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Name:lower():find(name:lower()) and p ~= lp then
+            local tc = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+            if tc then
+                local bv = Instance.new("BodyVelocity")
+                bv.Velocity = Vector3.new(math.random(-300,300), 500, math.random(-300,300))
+                bv.MaxForce = Vector3.new(9e9,9e9,9e9)
+                bv.Parent = tc
+                task.delay(0.2, function() bv:Destroy() end)
+                notify("Flinged " .. p.Name)
+            end
+            return
+        end
+    end
+end
+
+-- ================================================
+-- ANTIFLING
+-- ================================================
+local afConn
+local function toggleAntifling()
+    state.antifling = not state.antifling
+    if state.antifling then
+        afConn = RunService.Heartbeat:Connect(function()
+            if not state.antifling then afConn:Disconnect() return end
+            hrp.AssemblyLinearVelocity = Vector3.zero
+        end)
+        notify("Antifling ON")
+    else
+        notify("Antifling OFF")
+    end
+end
+
+-- ================================================
+-- ANTIVOID
+-- ================================================
+local avConn
+local lastPos = hrp.CFrame
+local function toggleAntivoid()
+    state.antivoid = not state.antivoid
+    if state.antivoid then
+        avConn = RunService.Heartbeat:Connect(function()
+            if not state.antivoid then avConn:Disconnect() return end
+            if hrp.Position.Y < -100 then
+                hrp.CFrame = lastPos
+            else
+                lastPos = hrp.CFrame
+            end
+        end)
+        notify("Antivoid ON")
+    else
+        notify("Antivoid OFF")
+    end
+end
+
+-- ================================================
+-- RAINBOW NAME
+-- ================================================
+local rnConn
+local function toggleRainbowName()
+    state.rainbowname = not state.rainbowname
+    if state.rainbowname then
+        local hue = 0
+        rnConn = RunService.Heartbeat:Connect(function()
+            if not state.rainbowname then rnConn:Disconnect() return end
+            hue = (hue + 0.005) % 1
+            local col = Color3.fromHSV(hue, 1, 1)
+            local bill = char:FindFirstChildWhichIsA("BillboardGui", true)
+            if bill then
+                for _, lbl in ipairs(bill:GetDescendants()) do
+                    if lbl:IsA("TextLabel") then lbl.TextColor3 = col end
+                end
+            end
+        end)
+        notify("RainbowName ON")
+    else
+        notify("RainbowName OFF")
+    end
+end
+
+-- ================================================
+-- FLASH NAME
+-- ================================================
+local fnConn
+local function toggleFlashName()
+    state.flashname = not state.flashname
+    if state.flashname then
+        fnConn = RunService.Heartbeat:Connect(function()
+            if not state.flashname then fnConn:Disconnect() return end
+            local bill = char:FindFirstChildWhichIsA("BillboardGui", true)
+            if bill then
+                for _, lbl in ipairs(bill:GetDescendants()) do
+                    if lbl:IsA("TextLabel") then
+                        lbl.Visible = not lbl.Visible
+                    end
+                end
+            end
+        end)
+        notify("FlashName ON")
+    else
+        notify("FlashName OFF")
+    end
+end
+
+-- ================================================
+-- RAINBOW CAR
+-- ================================================
+local rcConn
+local function toggleRainbowCar()
+    if rcConn then rcConn:Disconnect() rcConn = nil notify("RainbowCar OFF") return end
+    local hue = 0
+    rcConn = RunService.Heartbeat:Connect(function()
+        hue = (hue + 0.002) % 1
+        local col = Color3.fromHSV(hue, 1, 1)
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v:IsA("VehicleSeat") then
+                local car = v.Parent
+                for _, p in ipairs(car:GetDescendants()) do
+                    if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+                        p.Color = col
+                    end
+                end
+            end
+        end
+    end)
+    notify("RainbowCar ON")
+end
+
+-- ================================================
+-- INVISIBLE
+-- ================================================
+local function toggleInvisible()
+    state.invisible = not state.invisible
+    for _, p in ipairs(char:GetDescendants()) do
+        if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
+            p.LocalTransparencyModifier = state.invisible and 1 or 0
+        end
+    end
+    notify(state.invisible and "Invisible ON" or "Visible ON")
+end
+
+-- ================================================
+-- GLOW
+-- ================================================
+local function toggleGlow()
+    state.glow = not state.glow
+    for _, p in ipairs(char:GetDescendants()) do
+        if p:IsA("BasePart") then
+            local existing = p:FindFirstChild("GlowLight")
+            if state.glow and not existing then
+                local pl = Instance.new("PointLight")
+                pl.Name = "GlowLight"
+                pl.Brightness = 5
+                pl.Range = 20
+                pl.Color = Color3.fromRGB(255, 200, 100)
+                pl.Parent = p
+            elseif not state.glow and existing then
+                existing:Destroy()
+            end
+        end
+    end
+    notify(state.glow and "Glow ON" or "Glow OFF")
+end
+
+-- ================================================
+-- TRAILS
+-- ================================================
+local function toggleTrails()
+    state.trails = not state.trails
+    if state.trails then
+        local att0 = Instance.new("Attachment", hrp)
+        att0.Name = "TrailAtt0"
+        att0.Position = Vector3.new(0, 1, 0)
+        local att1 = Instance.new("Attachment", hrp)
+        att1.Name = "TrailAtt1"
+        att1.Position = Vector3.new(0, -1, 0)
+        local trail = Instance.new("Trail")
+        trail.Name = "MyTrail"
+        trail.Attachment0 = att0
+        trail.Attachment1 = att1
+        trail.Lifetime = 0.8
+        trail.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255,0,0)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0,255,0)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(0,0,255))
+        })
+        trail.Parent = hrp
+        notify("Trails ON")
+    else
+        for _, v in ipairs({"MyTrail","TrailAtt0","TrailAtt1"}) do
+            local f = hrp:FindFirstChild(v) if f then f:Destroy() end
+        end
+        notify("Trails OFF")
+    end
+end
+
+-- ================================================
+-- ESP
+-- ================================================
+local espFolder = Instance.new("Folder")
+espFolder.Name = "ESPFolder"
+espFolder.Parent = workspace
+
+local function toggleESP()
+    state.esp = not state.esp
+    if state.esp then
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p ~= lp and p.Character then
+                local tc = p.Character:FindFirstChild("HumanoidRootPart")
+                if tc then
+                    local bill = Instance.new("BillboardGui")
+                    bill.Name = "ESP_" .. p.Name
+                    bill.AlwaysOnTop = true
+                    bill.Size = UDim2.new(0, 100, 0, 30)
+                    bill.StudsOffset = Vector3.new(0, 3, 0)
+                    bill.Adornee = tc
+                    bill.Parent = espFolder
+                    local lbl = Instance.new("TextLabel")
+                    lbl.Size = UDim2.new(1,0,1,0)
+                    lbl.BackgroundTransparency = 1
+                    lbl.Text = p.Name
+                    lbl.TextColor3 = Color3.fromRGB(255,80,80)
+                    lbl.TextStrokeTransparency = 0
+                    lbl.TextSize = 14
+                    lbl.Font = Enum.Font.GothamBold
+                    lbl.Parent = bill
+                end
+            end
+        end
+        notify("ESP ON")
+    else
+        espFolder:ClearAllChildren()
+        notify("ESP OFF")
+    end
+end
+
+-- ================================================
+-- VIEW / SPECTATE
+-- ================================================
+local spectating = false
+local function viewPlayer(name)
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Name:lower():find(name:lower()) and p ~= lp then
+            spectating = true
+            RunService.RenderStepped:Connect(function()
+                if not spectating then return end
+                local tc = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+                if tc then cam.CFrame = CFrame.new(tc.Position + Vector3.new(0,5,-10), tc.Position) end
+            end)
+            notify("Viewing " .. p.Name)
+            return
+        end
+    end
+end
+
+local function unview()
+    spectating = false
+    cam.CameraType = Enum.CameraType.Custom
+    notify("Unviewed")
+end
+
+-- ================================================
+-- COPY OUTFIT
+-- ================================================
+local function copyFit(name)
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Name:lower():find(name:lower()) and p ~= lp then
+            local desc = Players:GetCharacterAppearanceAsync(p.UserId)
+            lp:LoadCharacter()
+            task.wait(1)
+            lp.Character.Humanoid:ApplyDescription(desc)
+            notify("Copied " .. p.Name .. "'s outfit")
+            return
+        end
+    end
+end
+
+-- ================================================
+-- ALLNAME
+-- ================================================
+local anConn
+local function toggleAllName()
+    state.allname = not state.allname
+    if state.allname then
+        local names = {"Noob","Admin","Hacker","God","Pro","Legend","Ghost"}
+        anConn = RunService.Heartbeat:Connect(function()
+            if not state.allname then anConn:Disconnect() return end
+            if math.random(1,20) == 1 then
+                local part = Instance.new("Part")
+                part.Anchored = true
+                part.CanCollide = false
+                part.Transparency = 1
+                part.Size = Vector3.new(1,1,1)
+                part.Position = hrp.Position + Vector3.new(math.random(-10,10),math.random(0,8),math.random(-10,10))
+                part.Parent = workspace
+                local bill = Instance.new("BillboardGui", part)
+                bill.Size = UDim2.new(0,80,0,25)
+                bill.AlwaysOnTop = true
+                local lbl = Instance.new("TextLabel", bill)
+                lbl.Size = UDim2.new(1,0,1,0)
+                lbl.BackgroundTransparency = 1
+                lbl.Text = names[math.random(#names)]
+                lbl.TextColor3 = Color3.fromHSV(math.random(), 1, 1)
+                lbl.TextSize = 14
+                lbl.Font = Enum.Font.GothamBold
+                game:GetService("Debris"):AddItem(part, 1.5)
+            end
+        end)
+        notify("AllName ON")
+    else
+        notify("AllName OFF")
+    end
+end
+
+-- ================================================
+-- FREEZE PLAYER
+-- ================================================
+local function freezePlayer(name)
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p.Name:lower():find(name:lower()) and p ~= lp then
+            local tc = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+            if tc then
+                local ba = Instance.new("BodyAngularVelocity")
+                ba.AngularVelocity = Vector3.zero
+                ba.MaxTorque = Vector3.new(9e9,9e9,9e9)
+                ba.Parent = tc
+                local bv = Instance.new("BodyVelocity")
+                bv.Velocity = Vector3.zero
+                bv.MaxForce = Vector3.new(9e9,9e9,9e9)
+                bv.Parent = tc
+                notify("Frozen " .. p.Name)
+            end
+            return
+        end
+    end
+end
+
+-- ================================================
+-- CARSPEED
+-- ================================================
+local function setCarSpeed(n)
+    n = tonumber(n) or 100
+    local seat = lp.Character and lp.Character:FindFirstChildOfClass("Seat") or lp.Character and lp.Character:FindFirstChildOfClass("VehicleSeat")
+    if not seat then
+        for _, v in ipairs(workspace:GetDescendants()) do
+            if v:IsA("VehicleSeat") and v.Occupant == hum then seat = v break end
+        end
+    end
+    if seat then
+        seat.MaxSpeed = n
+        notify("Car speed set to " .. n)
+    else
+        notify("Not in a vehicle")
+    end
+end
+
+-- ================================================
+-- ADMIN PANEL GUI
+-- ================================================
+local AdminGui = Instance.new("ScreenGui")
+AdminGui.Name = "AdminPanelGUI"
+AdminGui.ResetOnSpawn = false
+AdminGui.Parent = gethui and gethui() or lp.PlayerGui
+
+local AdminFrame = Instance.new("Frame")
+AdminFrame.Size = UDim2.new(0, 360, 0, 500)
+AdminFrame.Position = UDim2.new(0.5, 100, 0.5, -250)
+AdminFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 25)
+AdminFrame.BorderSizePixel = 0
+AdminFrame.Active = true
+AdminFrame.Draggable = true
+AdminFrame.Visible = false
+AdminFrame.Parent = AdminGui
+Instance.new("UICorner", AdminFrame).CornerRadius = UDim.new(0, 10)
+
+local ABar = Instance.new("Frame")
+ABar.Size = UDim2.new(1, 0, 0, 38)
+ABar.BackgroundColor3 = Color3.fromRGB(100, 20, 20)
+ABar.BorderSizePixel = 0
+ABar.Parent = AdminFrame
+Instance.new("UICorner", ABar).CornerRadius = UDim.new(0, 8)
+
+local ATitle = Instance.new("TextLabel")
+ATitle.Size = UDim2.new(1, -50, 1, 0)
+ATitle.Position = UDim2.new(0, 12, 0, 0)
+ATitle.BackgroundTransparency = 1
+ATitle.Text = "ADMIN PANEL"
+ATitle.TextColor3 = Color3.fromRGB(255, 100, 100)
+ATitle.TextSize = 14
+ATitle.Font = Enum.Font.GothamBold
+ATitle.TextXAlignment = Enum.TextXAlignment.Left
+ATitle.Parent = ABar
+
+local AClose = Instance.new("TextButton")
+AClose.Size = UDim2.new(0, 28, 0, 22)
+AClose.Position = UDim2.new(1, -32, 0.5, -11)
+AClose.BackgroundColor3 = Color3.fromRGB(180, 30, 30)
+AClose.Text = "X"
+AClose.TextColor3 = Color3.new(1,1,1)
+AClose.TextSize = 13
+AClose.Font = Enum.Font.GothamBold
+AClose.BorderSizePixel = 0
+AClose.Parent = ABar
+Instance.new("UICorner", AClose).CornerRadius = UDim.new(0, 4)
+AClose.MouseButton1Click:Connect(function() AdminFrame.Visible = false end)
+
+local AContent = Instance.new("ScrollingFrame")
+AContent.Size = UDim2.new(1, 0, 1, -90)
+AContent.Position = UDim2.new(0, 0, 0, 42)
+AContent.BackgroundTransparency = 1
+AContent.ScrollBarThickness = 3
+AContent.AutomaticCanvasSize = Enum.AutomaticSize.Y
+AContent.CanvasSize = UDim2.new(0,0,0,0)
+AContent.Parent = AdminFrame
+local AList = Instance.new("UIListLayout")
+AList.Padding = UDim.new(0, 5)
+AList.Parent = AContent
+local APad = Instance.new("UIPadding")
+APad.PaddingLeft = UDim.new(0, 8)
+APad.PaddingRight = UDim.new(0, 8)
+APad.PaddingTop = UDim.new(0, 4)
+APad.Parent = AContent
+
+local ACmdInput = Instance.new("TextBox")
+ACmdInput.Size = UDim2.new(1, -16, 0, 32)
+ACmdInput.Position = UDim2.new(0, 8, 1, -40)
+ACmdInput.BackgroundColor3 = Color3.fromRGB(30, 10, 10)
+ACmdInput.TextColor3 = Color3.new(1,1,1)
+ACmdInput.PlaceholderText = "Admin cmd... e.g. announce Hello!"
+ACmdInput.PlaceholderColor3 = Color3.fromRGB(140,80,80)
+ACmdInput.TextSize = 12
+ACmdInput.Font = Enum.Font.Gotham
+ACmdInput.BorderSizePixel = 0
+ACmdInput.ClearTextOnFocus = false
+ACmdInput.Parent = AdminFrame
+Instance.new("UICorner", ACmdInput).CornerRadius = UDim.new(0, 6)
+
+local function aSection(text)
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -16, 0, 20)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = "-- " .. text .. " --"
+    lbl.TextColor3 = Color3.fromRGB(255, 80, 80)
+    lbl.TextSize = 11
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = AContent
+end
+
+local function adminBtn(label, callback)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -16, 0, 32)
+    btn.BackgroundColor3 = Color3.fromRGB(80, 15, 15)
+    btn.Text = label
+    btn.TextColor3 = Color3.fromRGB(255, 180, 180)
+    btn.TextSize = 12
+    btn.Font = Enum.Font.GothamBold
+    btn.BorderSizePixel = 0
+    btn.Parent = AContent
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 5)
+    btn.MouseButton1Click:Connect(callback)
+    return btn
+end
+
+-- ================================================
+-- ANNOUNCEMENT FUNCTIONS
+-- ================================================
+local function sendAnnouncement(msg, duration)
+    duration = duration or 5
+    local ag = Instance.new("ScreenGui")
+    ag.ResetOnSpawn = false
+    ag.Parent = gethui and gethui() or lp.PlayerGui
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 500, 0, 70)
+    frame.Position = UDim2.new(0.5, -250, 0, 20)
+    frame.BackgroundColor3 = Color3.fromRGB(20, 0, 0)
+    frame.BorderSizePixel = 0
+    frame.Parent = ag
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 8)
+    local strip = Instance.new("Frame")
+    strip.Size = UDim2.new(1, 0, 0, 4)
+    strip.BackgroundColor3 = Color3.fromRGB(200, 30, 30)
+    strip.BorderSizePixel = 0
+    strip.Parent = frame
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -20, 1, -10)
+    lbl.Position = UDim2.new(0, 10, 0, 8)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = "[ADMIN] " .. msg
+    lbl.TextColor3 = Color3.fromRGB(255, 200, 200)
+    lbl.TextSize = 15
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextWrapped = true
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = frame
+    task.delay(duration, function() ag:Destroy() end)
+end
+
+local function centerAlert(msg)
+    local ag = Instance.new("ScreenGui")
+    ag.ResetOnSpawn = false
+    ag.Parent = gethui and gethui() or lp.PlayerGui
+    local frame = Instance.new("Frame")
+    frame.Size = UDim2.new(0, 420, 0, 90)
+    frame.Position = UDim2.new(0.5, -210, 0.5, -45)
+    frame.BackgroundColor3 = Color3.fromRGB(25, 0, 0)
+    frame.BorderSizePixel = 0
+    frame.Parent = ag
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 10)
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -20, 1, 0)
+    lbl.Position = UDim2.new(0, 10, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = "!! " .. msg .. " !!"
+    lbl.TextColor3 = Color3.fromRGB(255, 100, 100)
+    lbl.TextSize = 18
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextWrapped = true
+    lbl.Parent = frame
+    task.delay(4, function() ag:Destroy() end)
+end
+
+-- ================================================
+-- ADMIN PANEL BUTTONS
+-- ================================================
+aSection("Announcements")
+adminBtn("Announce (type msg in box below)", function()
+    if ACmdInput.Text ~= "" then
+        sendAnnouncement(ACmdInput.Text, 6)
+        ACmdInput.Text = ""
+    end
+end)
+adminBtn("Center Alert (type msg in box below)", function()
+    if ACmdInput.Text ~= "" then
+        centerAlert(ACmdInput.Text)
+        ACmdInput.Text = ""
+    end
+end)
+
+aSection("User Control")
+adminBtn("Blacklist Player (type name in box)", function()
+    if ACmdInput.Text ~= "" then
+        table.insert(blacklist, ACmdInput.Text:lower())
+        notify("Blacklisted: " .. ACmdInput.Text)
+        ACmdInput.Text = ""
+    end
+end)
+adminBtn("Unblacklist Player (type name in box)", function()
+    if ACmdInput.Text ~= "" then
+        for i, v in ipairs(blacklist) do
+            if v == ACmdInput.Text:lower() then
+                table.remove(blacklist, i)
+                notify("Unblacklisted: " .. ACmdInput.Text)
+                ACmdInput.Text = ""
+                return
+            end
+        end
+        notify("Player not in blacklist")
+    end
+end)
+adminBtn("Lock Script (disables for everyone)", function()
+    scriptLocked = true
+    notify("Script LOCKED")
+end)
+adminBtn("Unlock Script (re-enables for all)", function()
+    scriptLocked = false
+    notify("Script UNLOCKED")
+end)
+
+aSection("Player Management")
+adminBtn("Freeze All Players", function()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= lp and p.Character then
+            local tc = p.Character:FindFirstChild("HumanoidRootPart")
+            if tc then
+                local bv = Instance.new("BodyVelocity")
+                bv.Name = "AdminFreeze"
+                bv.Velocity = Vector3.zero
+                bv.MaxForce = Vector3.new(9e9,9e9,9e9)
+                bv.Parent = tc
+            end
+        end
+    end
+    notify("All players frozen")
+end)
+adminBtn("Unfreeze All Players", function()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= lp and p.Character then
+            local tc = p.Character:FindFirstChild("HumanoidRootPart")
+            if tc then
+                local bv = tc:FindFirstChild("AdminFreeze")
+                if bv then bv:Destroy() end
+            end
+        end
+    end
+    notify("All players unfrozen")
+end)
+adminBtn("Kill All Players", function()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= lp and p.Character then
+            local h = p.Character:FindFirstChild("Humanoid")
+            if h then h.Health = 0 end
+        end
+    end
+    notify("All players killed")
+end)
+adminBtn("Fling All Players", function()
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= lp and p.Character then
+            local tc = p.Character:FindFirstChild("HumanoidRootPart")
+            if tc then
+                local bv = Instance.new("BodyVelocity")
+                bv.Velocity = Vector3.new(math.random(-500,500), 800, math.random(-500,500))
+                bv.MaxForce = Vector3.new(9e9,9e9,9e9)
+                bv.Parent = tc
+                task.delay(0.3, function() bv:Destroy() end)
+            end
+        end
+    end
+    notify("Flinged all players")
+end)
+adminBtn("Speed All (type number in box)", function()
+    local n = tonumber(ACmdInput.Text) or 30
+    for _, p in ipairs(Players:GetPlayers()) do
+        if p ~= lp and p.Character then
+            local h = p.Character:FindFirstChild("Humanoid")
+            if h then h.WalkSpeed = n end
+        end
+    end
+    notify("Set all speed to " .. n)
+    ACmdInput.Text = ""
+end)
+adminBtn("Show Player List", function()
+    local names = {}
+    for _, p in ipairs(Players:GetPlayers()) do
+        table.insert(names, p.Name)
+    end
+    notify("Players: " .. table.concat(names, ", "))
+end)
+
+aSection("Server Control")
+adminBtn("Set Night", function()
+    game:GetService("Lighting").TimeOfDay = "00:00:00"
+    notify("Set to night")
+end)
+adminBtn("Set Day", function()
+    game:GetService("Lighting").TimeOfDay = "12:00:00"
+    notify("Set to day")
+end)
+adminBtn("Add Fog", function()
+    game:GetService("Lighting").FogEnd = 100
+    notify("Fog added")
+end)
+adminBtn("Clear Fog", function()
+    game:GetService("Lighting").FogEnd = 100000
+    notify("Fog cleared")
+end)
+adminBtn("Low Gravity", function()
+    workspace.Gravity = 30
+    notify("Low gravity ON")
+end)
+adminBtn("Normal Gravity", function()
+    workspace.Gravity = 196.2
+    notify("Gravity normal")
+end)
+
+-- Admin input box handler
+ACmdInput.FocusLost:Connect(function(enter)
+    if not enter then return end
+    local txt = ACmdInput.Text:lower()
+    if txt:sub(1,9) == "announce " then
+        sendAnnouncement(ACmdInput.Text:sub(10), 6)
+        ACmdInput.Text = ""
+    elseif txt:sub(1,6) == "alert " then
+        centerAlert(ACmdInput.Text:sub(7))
+        ACmdInput.Text = ""
+    elseif txt:sub(1,10) == "blacklist " then
+        local name = txt:sub(11)
+        table.insert(blacklist, name)
+        notify("Blacklisted: " .. name)
+        ACmdInput.Text = ""
+    elseif txt:sub(1,12) == "unblacklist " then
+        local name = txt:sub(13)
+        for i, v in ipairs(blacklist) do
+            if v == name then table.remove(blacklist, i) notify("Unblacklisted: " .. name) break end
+        end
+        ACmdInput.Text = ""
+    end
+end)
+
+-- ================================================
+-- COMMAND HANDLER (with blacklist + lock check)
+-- ================================================
+local function handleCmd(msg)
+    -- BLACKLIST AND LOCK CHECK (runs first every time)
+    if scriptLocked and not isAdmin then return end
+    if table.find(blacklist, lp.Name:lower()) then return end
+
+    local args = msg:split(" ")
+    local cmd = args[1]:lower():sub(#cfg.prefix + 1)
+    local arg1 = args[2] or ""
+
+    if cmd == "fly" then startFly()
+    elseif cmd == "unfly" then stopFly()
+    elseif cmd == "float" then toggleFloat()
+    elseif cmd == "noclip" then toggleNoclip()
+    elseif cmd == "clip" then state.noclip = false notify("Clip ON")
+    elseif cmd == "speed" then setSpeed(arg1)
+    elseif cmd == "size" then setSize(arg1)
+    elseif cmd == "tp" then tpToPlayer(arg1)
+    elseif cmd == "tpwalk" then tpWalk(arg1)
+    elseif cmd == "fling" then flingPlayer(arg1)
+    elseif cmd == "antifling" then toggleAntifling()
+    elseif cmd == "freeze" then freezePlayer(arg1)
+    elseif cmd == "rainbowcar" then toggleRainbowCar()
+    elseif cmd == "rainbowname" then toggleRainbowName()
+    elseif cmd == "flashname" then toggleFlashName()
+    elseif cmd == "allname" then toggleAllName()
+    elseif cmd == "invisible" or cmd == "visible" then toggleInvisible()
+    elseif cmd == "glow" then toggleGlow()
+    elseif cmd == "trails" then toggleTrails()
+    elseif cmd == "esp" then toggleESP()
+    elseif cmd == "view" then viewPlayer(arg1)
+    elseif cmd == "unview" then unview()
+    elseif cmd == "antivoid" then toggleAntivoid()
+    elseif cmd == "copyfit" then copyFit(arg1)
+    elseif cmd == "carspeed" then setCarSpeed(arg1)
+    elseif cmd == "say" then
+        local chatService = game:GetService("Chat")
+        chatService:Chat(char.Head, table.concat(args, " ", 2))
+    elseif cmd == "prefix" then
+        cfg.prefix = arg1
+        notify("Prefix changed to " .. arg1)
+    elseif cmd == "cmds" then
+        Main.Visible = true
+        notify("Opened command list")
+    elseif cmd == "bringme" then
+        for _, p in ipairs(Players:GetPlayers()) do
+            if p.Name:lower():find(arg1:lower()) and p ~= lp then
+                local tc = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+                if tc then hrp.CFrame = tc.CFrame + Vector3.new(3,0,0) notify("Brought yourself to " .. p.Name) end
+            end
+        end
+    end
+end
+
+-- ================================================
+-- SECRET ADMIN UNLOCK
+-- Type: -admin 47662078 in chat or command box
+-- ================================================
+local function tryOpenAdmin(msg)
+    if msg:lower() == "-admin 47662078" then
+        if not isAdmin then
+            isAdmin = true
+            notify("Admin panel unlocked!")
+        end
+        AdminFrame.Visible = not AdminFrame.Visible
+    end
+end
+
+-- Input box
+CmdInput.FocusLost:Connect(function(enter)
+    if enter then
+        tryOpenAdmin(CmdInput.Text)
+        if CmdInput.Text:sub(1,1) == cfg.prefix then
+            handleCmd(CmdInput.Text)
+        end
+        CmdInput.Text = ""
+    end
+end)
+
+-- Chat listener
+lp.Chatted:Connect(function(msg)
+    tryOpenAdmin(msg)
+    if msg:sub(1,1) == cfg.prefix then handleCmd(msg) end
+end)
+
+-- Keybind E = toggle fly
+UserInputService.InputBegan:Connect(function(input, gpe)
+    if gpe then return end
+    if input.KeyCode == Enum.KeyCode.E then
+        if state.flying then stopFly() else startFly() end
+    end
+end)
+
+notify("FE Script Loaded! Press E to fly.")
